@@ -1,0 +1,73 @@
+name: CI
+on:
+  push:
+    branches: [master, cross-platform]
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-latest }
+          - { name: linux, os: ubuntu-22.04 }
+          - { name: macos-arm, os: macos-latest }
+          - { name: macos-intel, os: macos-latest, target: x86_64-apple-darwin }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET_FLAG: ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p out && rustup toolchain install stable --profile minimal -c clippy -c rustfmt && rustup default stable
+      - if: matrix.target
+        run: rustup target add ${{ matrix.target }}
+      - name: Linux packages
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq pkg-config libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-tools gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-x gstreamer1.0-pulseaudio libxkbcommon-x11-dev xvfb xdotool openbox pulseaudio ffmpeg fonts-dejavu-core x11-apps imagemagick > out/apt.log
+      - name: Build
+        run: set -o pipefail; cargo build --release $TARGET_FLAG 2>&1 | tee out/build.log
+      - name: Lint
+        if: always()
+        run: set -o pipefail; cargo clippy --release --all-targets $TARGET_FLAG -- -D warnings 2>&1 | tee out/clippy.log
+      - name: Unit tests
+        if: always() && !matrix.target
+        run: set -o pipefail; cargo test --release 2>&1 | tee out/test.log
+      - name: Live test
+        if: always() && !matrix.target && hashFiles(format('ci/{0}.sh', matrix.name)) != ''
+        run: set -o pipefail; bash ci/${{ matrix.name }}.sh 2>&1 | tee out/live.log
+      - name: Status
+        if: always()
+        run: echo "${{ job.status }}" > out/status.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "result-${{ matrix.name }}", path: out }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "recorder-${{ matrix.name }}", path: "target/**/release/recorder*", if-no-files-found: ignore }
+  results:
+    needs: build
+    if: always() && github.ref == 'refs/heads/cross-platform'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: result-*, path: r }
+      - name: Publish logs to ci-results
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd r && echo "$GITHUB_SHA" > commit.txt
+          git init -qb ci-results && git add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "Results for $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" ci-results
