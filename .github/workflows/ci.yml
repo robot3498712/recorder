@@ -34,6 +34,9 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -yq pkg-config libunwind-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-tools gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-x gstreamer1.0-pulseaudio libxkbcommon-x11-dev xvfb xdotool openbox pulseaudio ffmpeg fonts-dejavu-core x11-apps imagemagick > out/apt.log
+      - name: macOS packages
+        if: startsWith(matrix.name, 'macos')
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install ffmpeg coreutils > out/brew.log 2>&1
       - name: Build
         run: set -o pipefail; cargo build --release $TARGET_FLAG 2>&1 | tee out/build.log
       - name: Lint

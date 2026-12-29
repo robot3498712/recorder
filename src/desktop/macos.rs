@@ -292,7 +292,7 @@ pub(super) struct Capture {
 impl Capture {
     pub fn new(target: Target, s: &Settings) -> Res<Self> {
         let content = content()?;
-        let id = target.display.unwrap_or_else(|| CGMainDisplayID());
+        let id = target.display.unwrap_or_else(CGMainDisplayID);
         let rect = CGDisplayBounds(id);
         let mode = CGDisplayCopyDisplayMode(id).ok_or("No active display mode")?;
         let w = CGDisplayMode::pixel_width(Some(&mode));

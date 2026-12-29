@@ -119,7 +119,7 @@ impl Graph {
         };
         match msg.as_ref().map(|m| m.view()) {
             Some(MessageView::Error(e)) => Err(format!("GStreamer: {}", e.error()).into()),
-            Some(MessageView::Eos) if seconds > 0 => Ok(()),
+            Some(MessageView::Eos(_)) if seconds > 0 => Ok(()),
             Some(_) => Err("Capture stream ended unexpectedly".into()),
             None if seconds == 0 => Ok(()),
             None => Err("GStreamer timed out draining encoder".into()),
