@@ -16,7 +16,7 @@ jobs:
           - { name: windows, os: windows-latest }
           - { name: linux, os: ubuntu-22.04 }
           - { name: macos-arm, os: macos-latest }
-          - { name: macos-intel, os: macos-latest, target: x86_64-apple-darwin }
+          - { name: macos-intel, os: macos-15-intel }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
@@ -33,7 +33,7 @@ jobs:
         if: matrix.name == 'linux'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq pkg-config libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-tools gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-x gstreamer1.0-pulseaudio libxkbcommon-x11-dev xvfb xdotool openbox pulseaudio ffmpeg fonts-dejavu-core x11-apps imagemagick > out/apt.log
+          sudo apt-get install -yq pkg-config libunwind-dev libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-tools gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-x gstreamer1.0-pulseaudio libxkbcommon-x11-dev xvfb xdotool openbox pulseaudio ffmpeg fonts-dejavu-core x11-apps imagemagick > out/apt.log
       - name: Build
         run: set -o pipefail; cargo build --release $TARGET_FLAG 2>&1 | tee out/build.log
       - name: Lint
