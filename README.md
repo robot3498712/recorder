@@ -1,6 +1,6 @@
 # Recorder
 
-Windows is the established version. **Linux and macOS are experimental.** The new ports have not yet been compiled or run on their target platforms. Native builds, live capture, permissions, display scaling and encoder compatibility still need verification.
+Windows is the established version. **Linux and macOS are experimental.** Both are built and tested automatically on GitHub's machines, with real recordings on X11 and macOS. Nobody has tried them on a physical desktop yet. Wayland, microphones, HiDPI and Retina displays, several monitors and hardware encoders on Linux are untested.
 
 ## Windows
 
@@ -39,7 +39,7 @@ Install the GStreamer base, good, bad and ugly plugin sets, `gstreamer1.0-x`, `g
 
 ## macOS 13 or later (experimental)
 
-With Xcode command line tools, Rust stable and Python 3, run `cargo build --release --locked` once to populate the Cargo cache, then `bash ci/bundle-macos.sh`. The script builds offline for the host CPU, renders the icon from `src/shapes.rs`, creates `target/release/Recorder.app` and ad-hoc signs it as `org.skripthost.recorder`. It does not notarize the app.
+With Xcode command line tools, Rust stable and Python 3, run `cargo build --release --locked` once to populate the Cargo cache, then `bash ci/bundle-macos.sh`. The script builds offline for the host CPU, renders the icon from `src/shapes.rs`, creates `target/release/Recorder.app` and ad-hoc signs it as `io.github.robot3498712.recorder`. It does not notarize the app.
 
 Enable Recorder under **System Settings → Privacy & Security → Screen Recording** (or **Screen & System Audio Recording**) and reopen it. Use the app bundle to request **Microphone** permission. A terminal invocation may need permission for the terminal itself. ScreenCaptureKit excludes Recorder and supplies the screen and system audio. Microphone capture uses AVCapture. AVAssetWriter uses the bitrate presets above for VideoToolbox H.264. The selector and recording use physical pixels on the current display. For the CLI use primary-display coordinates.
 
@@ -66,4 +66,4 @@ cat out.stats.txt
 
 The shared CLI, settings, geometry, artwork and scheduling live in `src/cli.rs`, `src/model.rs`, `src/draw.rs`, `src/shapes.rs` and `src/engine.rs`. Windows adapters are in `src/platform/`. The Linux and Mac UI and media adapters are in `src/desktop/`.
 
-After a release build, `bash ci/linux.sh` exercises Xvfb, Openbox, a dummy PulseAudio sink, CLI captures and the real UI. It needs the test packages listed in the workflow. `bash ci/macos-arm.sh` and `bash ci/macos-intel.sh` check a short CLI capture and the isolated UI window. A denied Screen Recording permission is reported as SKIPPED. The Mac video stays in a temporary directory. The scripts write public test results to `out/`. These tests do not cover Wayland, a physical microphone, multiple displays or every hardware encoder.
+After a release build, `bash ci/linux.sh` exercises Xvfb, Openbox, a dummy PulseAudio sink, CLI captures and the real UI. It needs the test packages listed in the workflow. `bash ci/macos-arm.sh` and `bash ci/macos-intel.sh` record through the CLI and by clicking the real UI. The Intel runner has no FFmpeg, so it skips the format checks. They post mouse clicks and capture the whole screen, so run them on a disposable machine only. The scripts write public test results to `out/`. These tests do not cover Wayland, a physical microphone, multiple displays or every hardware encoder.
