@@ -1,0 +1,32 @@
+# Pushing a tag vX.Y.Z publishes the tested downloads of the newest passed master build.
+# Its sources must match the tag exactly, apart from workflow files.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Publish
+        run: |
+          set -euo pipefail
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          [[ $GITHUB_REF_NAME == "v$version" ]] || { echo "Tag does not match version $version"; exit 1; }
+          read -r run sha < <(gh run list --workflow CI --branch master --status success --limit 1 --json databaseId,headSha -q '.[0] | "\(.databaseId) \(.headSha)"')
+          git diff --quiet "$sha" "$GITHUB_SHA" -- . ':!.github' || { echo "Sources differ from tested build $sha"; exit 1; }
+          gh run download "$run" --pattern 'recorder-*' --dir dl
+          mkdir files
+          cp dl/recorder-windows/recorder.exe files/recorder-windows-x86_64.exe
+          cp dl/recorder-linux/recorder-linux-x86_64.tar.gz files/
+          cp dl/recorder-macos-arm/Recorder-macos-arm.zip files/Recorder-macos-apple-silicon.zip
+          cp dl/recorder-macos-intel/Recorder-macos-intel.zip files/
+          ls -l files
+          gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Recorder $version" --notes-file .github/release-notes.md
