@@ -54,7 +54,7 @@ jobs:
           mkdir -p dist
           case ${{ runner.os }} in
             Windows) cp target/release/recorder.exe dist/ ;;
-            Linux) tar -C target/release -czf dist/recorder-linux-x86_64.tar.gz recorder ;;
+            Linux) tar -czf dist/recorder-linux-x86_64.tar.gz LICENSE README.md -C target/release recorder ;;
             macOS) bash ci/bundle-macos.sh 2>&1 | tee out/bundle.log
                    ditto -c -k --keepParent target/release/Recorder.app dist/Recorder-${{ matrix.name }}.zip ;;
           esac

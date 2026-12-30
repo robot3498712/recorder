@@ -18,12 +18,15 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
   <key>CFBundleDisplayName</key><string>Recorder</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>Recorder.icns</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>VERSION</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>NSMicrophoneUsageDescription</key><string>Include your microphone in screen recordings when you select microphone audio.</string>
 </dict></plist>
 PLIST
+version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+sed -i '' "s/VERSION/$version/" "$app/Contents/Info.plist"
+cp LICENSE "$app/Contents/Resources/"
 rustc --edition 2024 -O ci/icon.rs -o "$tmp/icon"
 python3 - "$tmp" <<'PY'
 from pathlib import Path

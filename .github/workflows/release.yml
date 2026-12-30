@@ -28,5 +28,6 @@ jobs:
           cp dl/recorder-linux/recorder-linux-x86_64.tar.gz files/
           cp dl/recorder-macos-arm/Recorder-macos-arm.zip files/Recorder-macos-apple-silicon.zip
           cp dl/recorder-macos-intel/Recorder-macos-intel.zip files/
+          cp LICENSE files/
           ls -l files
           gh release create "$GITHUB_REF_NAME" files/* --verify-tag --title "Recorder $version" --notes-file .github/release-notes.md

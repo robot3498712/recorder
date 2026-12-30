@@ -13,4 +13,6 @@ Tiny screen recorder that saves straight to MP4: full screen or a custom area, 1
 - **macOS:** the app is not notarized. If it is blocked, allow it under System Settings > Privacy & Security, and enable Screen Recording there too.
 - **Linux:** built on Ubuntu 22.04. The README lists the GStreamer packages.
 
+Licensed under the GNU GPL 3.0. The license is included in the Linux and macOS downloads and attached below as `LICENSE` for Windows.
+
 Click the red button or press Ctrl+Shift+F9 to start and stop.

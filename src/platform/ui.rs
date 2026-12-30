@@ -300,9 +300,17 @@ impl App {
                 message(
                     self.hwnd,
                     if self.hotkey {
-                        "Recorder 0.1\nH.264 / MP4\nCtrl+Shift+F9 starts or stops recording."
+                        concat!(
+                            "Recorder ",
+                            env!("CARGO_PKG_VERSION"),
+                            "\nH.264 / MP4\nCtrl+Shift+F9 starts or stops recording."
+                        )
                     } else {
-                        "Recorder 0.1\nCtrl+Shift+F9 is unavailable. Use the record button."
+                        concat!(
+                            "Recorder ",
+                            env!("CARGO_PKG_VERSION"),
+                            "\nCtrl+Shift+F9 is unavailable. Use the record button."
+                        )
                     },
                     false,
                 );
