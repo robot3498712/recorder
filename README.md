@@ -67,3 +67,7 @@ cat out.stats.txt
 The shared CLI, settings, geometry, artwork and scheduling live in `src/cli.rs`, `src/model.rs`, `src/draw.rs`, `src/shapes.rs` and `src/engine.rs`. Windows adapters are in `src/platform/`. The Linux and Mac UI and media adapters are in `src/desktop/`.
 
 After a release build, `bash ci/linux.sh` exercises Xvfb, Openbox, a dummy PulseAudio sink, CLI captures and the real UI. It needs the test packages listed in the workflow. `bash ci/macos-arm.sh` and `bash ci/macos-intel.sh` record through the CLI and by clicking the real UI. The Intel runner has no FFmpeg, so it skips the format checks. They post mouse clicks and capture the whole screen, so run them on a disposable machine only. The scripts write public test results to `out/`. These tests do not cover Wayland, a physical microphone, multiple displays or every hardware encoder.
+
+## License
+
+[GNU General Public License v3.0](LICENSE)
