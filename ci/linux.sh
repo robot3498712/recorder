@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-trap 'echo "FAIL line $LINENO: $BASH_COMMAND" >&2' ERR
+trap 'echo "::error::Linux live test line $LINENO: $BASH_COMMAND"' ERR
 mkdir -p out
 tmp=$(mktemp -d)
 export DISPLAY=:98 XDG_SESSION_TYPE=x11 XDG_RUNTIME_DIR="$tmp/runtime" HOME="$tmp/home"
@@ -11,6 +11,7 @@ cleanup() {
     import -window root out/failure.png || true
     tail -n 20 "$tmp"/*.log || true
     ls -l "$tmp/movies" || true
+    echo "::error::After ${SECONDS}s. Files: $(cd "$tmp" && ls -s *.mp4 movies 2>/dev/null | tr '\n' ' ') Stats: $(cat out/*.stats.txt 2>/dev/null | tr '\n' ' ')"
   fi
   for pid in ${ui:-} ${pattern:-} ${wm:-} ${xserver:-}; do kill "$pid" 2>/dev/null || true; done
   pulseaudio --kill 2>/dev/null || true
