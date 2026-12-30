@@ -312,6 +312,8 @@ impl App {
                 let mut target = self.target();
                 target.area = None;
                 self.snapshot = Some(work(move || {
+                    // Let the desktop repaint where the menu was before taking the snapshot.
+                    thread::sleep(Duration::from_millis(300));
                     let mut s = Settings::new(PathBuf::new());
                     s.cursor = 3;
                     let cap = Capture::new(target, &s)?;

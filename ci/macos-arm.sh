@@ -37,31 +37,39 @@ post(.mouseMoved, p)
 if a[1] == "click" { post(.leftMouseDown, p); post(.leftMouseUp, p) }
 SWIFT
 swiftc -O -o "$tmp/ui" "$tmp/ui.swift"
-frame() { ffmpeg -nostdin -v error -y -ss 0.5 -i "$1" -frames:v 1 "out/$2.png"; }
+# Installing ffmpeg takes too long on Intel runners: check only the app itself there.
+command -v ffprobe >/dev/null && media=true || media=false
+limit() { if command -v timeout >/dev/null; then timeout 60 "$@"; else "$@"; fi; }
+frame() { $media || return 0;  ffmpeg -nostdin -v error -y -ss 0.5 -i "$1" -frames:v 1 "out/$2.png"; }
 fail=0
 bad() { echo "FAIL: $*"; fail=1; }
 
+if $media; then
 ffmpeg -v error -y -f lavfi -i testsrc2=s=800x480:r=60:d=60 -f lavfi -i sine=f=997:r=48000:d=60 -c:v libx264 -preset veryfast -c:a aac "$tmp/pattern.mp4"
 ffplay -v error -noborder -alwaysontop -left 100 -top 120 "$tmp/pattern.mp4" >"$tmp/pattern.log" 2>&1 & pattern=$!
 sleep 3
-kill -0 "$pattern" || bad "test pattern did not start: $(cat "$tmp/pattern.log")"
+fi
+$media && { kill -0 "$pattern" || bad "test pattern did not start: $(cat "$tmp/pattern.log")"; }
 "$tmp/ui" move 300 300
 record() {
   local name=$1 size=$2 fps=$3 seconds=$4 audio=$5; shift 5
-  if ! timeout 60 "$tmp/recorder" --record "$tmp/$name.mp4" --seconds "$seconds" --fps "$fps" "$@" 2>"$tmp/error"; then
+  if ! limit "$tmp/recorder" --record "$tmp/$name.mp4" --seconds "$seconds" --fps "$fps" "$@" 2>"$tmp/error"; then
     bad "$name: $(cat "$tmp/error")"; return
   fi
   cp "$tmp/$name.stats.txt" out/
   echo "$name: $(tr '\n' ' ' < "$tmp/$name.stats.txt")"
   frame "$tmp/$name.mp4" "$name"
+  $media || return 0
   python3 ci/probe.py "$tmp/$name.mp4" "$name" "$size" "$fps" "$seconds" "$audio" 2>"$tmp/error" || bad "$name: $(tail -1 "$tmp/error")"
 }
-native=$("$tmp/recorder" --record "$tmp/size.mp4" --seconds 1 --fps 10 && ffprobe -v error -show_entries stream=width,height -of csv=p=0:s=x "$tmp/size.mp4")
+if $media; then native=$("$tmp/recorder" --record "$tmp/size.mp4" --seconds 1 --fps 10 && ffprobe -v error -show_entries stream=width,height -of csv=p=0:s=x "$tmp/size.mp4"); else native=unknown; fi
 echo "display $native"
 record full "$native" 60 4 none --cursor yellow --quality very-high
 record area 852x480 30 3 none --area 101,121,853,481 --cursor white
 record sound 640x360 30 3 tone --area 0,0,641,361 --cursor none --audio system
 
+# The test video stays on top, so it would swallow the clicks below.
+if $media; then kill "$pattern"; wait "$pattern" 2>/dev/null || true; pattern=; sleep 1; fi
 mkdir "$tmp/movies"
 printf 'folder=%s\n' "$tmp/movies" > "$tmp/recorder.ini"
 "$tmp/recorder" 2>"$tmp/ui.log" & ui=$!
@@ -79,9 +87,15 @@ kill -0 "$ui" || bad "window closed: $(cat "$tmp/ui.log")"
 file=$(ls "$tmp/movies"/*.mp4 2>/dev/null | head -1 || true)
 if [[ -n $file ]]; then
   frame "$file" ui
-  python3 ci/probe.py "$file" ui "$native" 30 0 none 2>"$tmp/error" || bad "ui: $(tail -1 "$tmp/error")"
+  test -s "$file" || bad "ui: empty file"
+  ! $media || python3 ci/probe.py "$file" ui "$native" 30 0 none 2>"$tmp/error" || bad "ui: $(tail -1 "$tmp/error")"
 else
   bad "clicking the record button made no file: $(cat "$tmp/ui.log")"
 fi
+# Custom Area is the second menu row, 61 px below the top of the bar.
+"$tmp/ui" click $((x + 192)) $((y + title + 15)); sleep 1
+"$tmp/ui" click $((x + 70)) $((y + title + 61)); sleep 3
+screencapture -x out/selector.png
+kill -0 "$ui" || bad "area selector crashed: $(cat "$tmp/ui.log")"
 [[ $fail == 0 ]] && echo PASS
 exit $fail

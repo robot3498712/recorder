@@ -13,7 +13,7 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>CFBundleExecutable</key><string>recorder</string>
-  <key>CFBundleIdentifier</key><string>org.skripthost.recorder</string>
+  <key>CFBundleIdentifier</key><string>io.github.robot3498712.recorder</string>
   <key>CFBundleName</key><string>Recorder</string>
   <key>CFBundleDisplayName</key><string>Recorder</string>
   <key>CFBundlePackageType</key><string>APPL</string>

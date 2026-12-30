@@ -23,7 +23,13 @@ pub fn bar(c: &impl Canvas, state: State, secs: u64, folder: &str) -> i32 {
     c.text(Area::new(31, 0, 49, 30), &timer, 0xffffff, false);
     let w = c.width(folder).clamp(10, 72);
     let left = 176 - w;
-    c.text(Area::new(left - 24, 0, 24, 30), "Into", 0xffffff, false);
+    let into = c.width("Into");
+    c.text(
+        Area::new(left - into - 3, 0, into, 30),
+        "Into",
+        0xffffff,
+        false,
+    );
     c.text(Area::new(left, 0, w, 30), folder, 0xffffff, true);
     c.image(Area::new(185, 11, 14, 8), &|x, y| {
         shapes::chevron(x, y, !stop)
