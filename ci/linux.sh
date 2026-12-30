@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "FAIL line $LINENO: $BASH_COMMAND" >&2' ERR
 mkdir -p out
 tmp=$(mktemp -d)
 export DISPLAY=:98 XDG_SESSION_TYPE=x11 XDG_RUNTIME_DIR="$tmp/runtime" HOME="$tmp/home"
 unset WAYLAND_DISPLAY
 mkdir -m 700 "$XDG_RUNTIME_DIR" "$HOME" "$tmp/movies"
 cleanup() {
+  if [[ $? != 0 ]]; then
+    import -window root out/failure.png || true
+    tail -n 20 "$tmp"/*.log || true
+    ls -l "$tmp/movies" || true
+  fi
   for pid in ${ui:-} ${pattern:-} ${wm:-} ${xserver:-}; do kill "$pid" 2>/dev/null || true; done
   pulseaudio --kill 2>/dev/null || true
   rm -rf "$tmp"
